@@ -1,0 +1,98 @@
+<!DOCTYPE html>
+<html lang="bn">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Connect Now - Realtime Call</title>
+    <script src="https://cdn.tailwindcss.com"></script>
+    <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.0/css/all.min.css">
+    <style>
+        .calling-ui { position: fixed; inset: 0; background: #000; z-index: 999; display: none; flex-direction: column; align-items: center; justify-content: space-around; padding: 40px; }
+    </style>
+</head>
+<body class="bg-gray-950 text-white min-h-screen">
+
+    <!-- রেজিস্ট্রেশন স্ক্রিন -->
+    <div id="login-screen" class="flex flex-col items-center justify-center h-screen p-6">
+        <div class="bg-gray-900 p-8 rounded-3xl border border-gray-800 w-full max-w-sm text-center">
+            <h2 class="text-2xl font-bold mb-6 text-blue-500">Connect Now</h2>
+            <input type="text" id="my-name" placeholder="আপনার নাম লিখুন..." class="w-full p-4 rounded-xl bg-gray-800 mb-4 border border-gray-700 focus:border-blue-500 outline-none">
+            <button onclick="register()" class="w-full bg-blue-600 py-4 rounded-xl font-bold text-lg">শুরু করুন</button>
+        </div>
+    </div>
+
+    <!-- কন্টাক্ট লিস্ট -->
+    <div id="main-screen" class="hidden p-6">
+        <h2 class="text-xl font-bold mb-6">অনলাইন বন্ধু</h2>
+        <div id="user-list" class="space-y-3"></div>
+    </div>
+
+    <!-- কলিং ইন্টারফেস -->
+    <div id="call-ui" class="calling-ui">
+        <div class="text-center">
+            <h3 id="target-name" class="text-3xl font-bold">নাম</h3>
+            <p id="call-status" class="text-gray-400 text-lg">কানেক্টিং...</p>
+        </div>
+        <div class="flex gap-8">
+            <button onclick="toggleMute()" class="w-20 h-20 bg-gray-800 rounded-full"><i class="fa fa-microphone-slash"></i></button>
+            <button onclick="endCall()" class="w-20 h-20 bg-red-600 rounded-full"><i class="fa fa-phone-slash"></i></button>
+            <button onclick="toggleSpeaker()" class="w-20 h-20 bg-gray-800 rounded-full"><i class="fa fa-volume-high"></i></button>
+        </div>
+    </div>
+
+    <script src="https://www.gstatic.com/firebasejs/7.20.0/firebase-app.js"></script>
+    <script src="https://www.gstatic.com/firebasejs/7.20.0/firebase-database.js"></script>
+    <script>
+        const firebaseConfig = {
+            apiKey: "AIzaSyDb6B5ApA4W-wwk9tuoyl2rBkxpUideN2s",
+            databaseURL: "https://business-mart-ce95b-default-rtdb.firebaseio.com",
+            projectId: "business-mart-ce95b"
+        };
+        firebase.initializeApp(firebaseConfig);
+        const db = firebase.database();
+
+        let myName, myId;
+
+        async function register() {
+            myName = document.getElementById('my-name').value;
+            if(!myName) return alert("নাম লিখুন");
+            
+            // মাইক্রোফোন পারমিশন আগে নিয়ে নেওয়া
+            await navigator.mediaDevices.getUserMedia({ audio: true });
+
+            myId = Date.now().toString();
+            db.ref('users/' + myId).set({ name: myName, status: 'online' });
+            
+            document.getElementById('login-screen').classList.add('hidden');
+            document.getElementById('main-screen').classList.remove('hidden');
+            loadUsers();
+        }
+
+        function loadUsers() {
+            db.ref('users').on('value', snap => {
+                const list = document.getElementById('user-list');
+                list.innerHTML = '';
+                snap.forEach(user => {
+                    if(user.key !== myId) {
+                        list.innerHTML += `<div class="bg-gray-900 p-4 rounded-xl flex justify-between">
+                            <span>${user.val().name}</span>
+                            <button onclick="callUser('${user.key}', '${user.val().name}')" class="text-green-500"><i class="fa fa-phone text-2xl"></i></button>
+                        </div>`;
+                    }
+                });
+            });
+        }
+
+        function callUser(id, name) {
+            document.getElementById('call-ui').style.display = 'flex';
+            document.getElementById('target-name').innerText = name;
+            document.getElementById('call-status').innerText = 'কলিং...';
+            // এখানে WebRTC Signaling Logic বসবে
+        }
+
+        function endCall() {
+            document.getElementById('call-ui').style.display = 'none';
+        }
+    </script>
+</body>
+</html>
